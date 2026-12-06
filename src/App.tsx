@@ -28,7 +28,7 @@ export default function App() {
         {isLoading ? (
           <LoadingScreen 
             key={loaderKey}
-            durationMs={1000} 
+            durationMs={3400} 
             onLoadingComplete={() => setIsLoading(false)} 
           />
         ) : (
