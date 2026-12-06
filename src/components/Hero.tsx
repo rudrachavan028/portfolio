@@ -1,10 +1,39 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useRef, useState } from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { Github, Linkedin, Mail, ChevronDown } from 'lucide-react';
 import { portfolioData } from '../data';
 
 export default function Hero() {
   const { name, title, tagline, intro, github, linkedin, email, avatarUrl } = portfolioData.hero;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  const springConfig = { stiffness: 260, damping: 22, mass: 0.6 };
+  const smoothX = useSpring(mouseX, springConfig);
+  const smoothY = useSpring(mouseY, springConfig);
+
+  const rotateX = useTransform(smoothY, [-0.5, 0.5], [14, -14]);
+  const rotateY = useTransform(smoothX, [-0.5, 0.5], [-14, 14]);
+  const sheenX = useTransform(smoothX, [-0.5, 0.5], ['0%', '100%']);
+  const sheenY = useTransform(smoothY, [-0.5, 0.5], ['0%', '100%']);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const xPct = (e.clientX - rect.left) / rect.width - 0.5;
+    const yPct = (e.clientY - rect.top) / rect.height - 0.5;
+    mouseX.set(xPct);
+    mouseY.set(yPct);
+  };
+
+  const handlePointerLeave = () => {
+    setIsHovered(false);
+    mouseX.set(0);
+    mouseY.set(0);
+  };
 
   const nameVariants = {
     hidden: { opacity: 1 },
@@ -118,14 +147,27 @@ export default function Hero() {
             </motion.div>
           </div>
           
-          {/* Avatar / Visuals (Vertical Portrait Frame for Full Standing Image) */}
+          {/* Avatar / Visuals (Vertical Portrait Frame with Motion 3D Tilt Card) */}
           <motion.div 
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="lg:w-2/5 relative w-full flex justify-center"
+            className="lg:w-2/5 relative w-full flex justify-center [perspective:1000px]"
           >
-            <div className="relative w-60 h-80 sm:w-72 sm:h-[420px] md:w-80 md:h-[470px] mx-auto group">
+            <motion.div
+              ref={cardRef}
+              onPointerEnter={() => setIsHovered(true)}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
+              style={{
+                rotateX,
+                rotateY,
+                transformStyle: 'preserve-3d',
+              }}
+              whileHover={{ scale: 1.03 }}
+              transition={{ scale: { type: 'spring', stiffness: 300, damping: 24 } }}
+              className="relative w-60 h-80 sm:w-72 sm:h-[420px] md:w-80 md:h-[470px] mx-auto group cursor-pointer will-change-transform"
+            >
               {/* Dynamic Aura Glow */}
               <motion.div 
                 animate={{ 
@@ -137,13 +179,9 @@ export default function Hero() {
                 className="absolute -inset-2 bg-gradient-to-tr from-sky-500/40 via-indigo-500/40 to-cyan-400/40 rounded-[2rem] blur-2xl opacity-60 group-hover:opacity-100 transition-opacity duration-700"
               />
               
-              {/* Vertical Portrait Image Container with Floating Effect */}
-              <motion.div 
-                animate={{ y: [-8, 8, -8] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="relative z-10 w-full h-full rounded-3xl overflow-hidden border-2 border-slate-700/50 shadow-[0_0_40px_rgba(56,189,248,0.2)] group-hover:shadow-[0_0_60px_rgba(56,189,248,0.4)] group-hover:border-sky-500/50 transition-all duration-500 bg-slate-900 p-2"
-              >
-                <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-950">
+              {/* Vertical Portrait Tilt Card Surface */}
+              <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border-2 border-slate-700/50 shadow-[0_0_40px_rgba(56,189,248,0.2)] group-hover:shadow-[0_20px_70px_rgba(56,189,248,0.4)] group-hover:border-sky-400/60 transition-all duration-300 bg-slate-900 p-2">
+                <div className="relative w-full h-full rounded-2xl overflow-hidden bg-slate-950">
                   <img 
                     src={avatarUrl} 
                     alt={name} 
@@ -153,27 +191,40 @@ export default function Hero() {
                     }}
                     className="w-full h-full object-cover object-top scale-100 group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
+
+                  {/* Specular Tilt Glare Highlight */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ opacity: isHovered ? 0.35 : 0 }}
+                    transition={{ duration: 0.25 }}
+                    style={{
+                      background: 'radial-gradient(circle at center, rgba(255,255,255,0.55) 0%, rgba(56,189,248,0.18) 35%, transparent 70%)',
+                      left: sheenX,
+                      top: sheenY,
+                    }}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full blur-xl mix-blend-screen"
+                  />
                 </div>
-              </motion.div>
+              </div>
               
-              {/* Floating badges */}
+              {/* Floating badges with 3D Z-depth */}
               <motion.div 
-                animate={{ y: [0, -10, 0], rotate: [0, -2, 0] }}
+                animate={{ y: [0, -8, 0] }}
                 transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                className="absolute top-6 -left-3 sm:top-8 sm:-left-6 glass-panel px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-2 border border-white/10 z-20 shadow-xl backdrop-blur-md"
+                className="absolute top-6 -left-3 sm:top-8 sm:-left-6 glass-panel px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-2 border border-white/10 z-20 shadow-xl backdrop-blur-md [transform:translateZ(40px)]"
               >
                 <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
                 <span className="text-xs sm:text-sm font-mono font-medium text-slate-200">Available</span>
               </motion.div>
               
               <motion.div 
-                animate={{ y: [0, 10, 0], rotate: [0, 2, 0] }}
+                animate={{ y: [0, 8, 0] }}
                 transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 1 }}
-                className="absolute bottom-6 -right-3 sm:bottom-10 sm:-right-6 glass-panel px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-white/10 z-20 shadow-xl backdrop-blur-md bg-slate-900/60"
+                className="absolute bottom-6 -right-3 sm:bottom-10 sm:-right-6 glass-panel px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-white/10 z-20 shadow-xl backdrop-blur-md bg-slate-900/60 [transform:translateZ(40px)]"
               >
                 <span className="text-xs sm:text-sm font-mono text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-400 font-bold tracking-wide">AI/ML Focus</span>
               </motion.div>
-            </div>
+            </motion.div>
           </motion.div>
           
         </div>
